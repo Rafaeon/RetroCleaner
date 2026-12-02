@@ -137,10 +137,10 @@ public static class Cleaner
                         {
                             // Nunca remove a árvore inteira quando há filtro de idade:
                             // só arquivos individuais antigos dentro dela.
-                            foreach (var fp in Directory.EnumerateFiles(match, "*", SearchOption.AllDirectories))
+                            foreach (var fp in EnumerateFilesSafe(match))
                             {
                                 if (IsOldEnough(fp, cutoff))
-                                    items.Add(new CleanItem(fp, new FileInfo(fp).Length, false));
+                                    items.Add(new CleanItem(fp, SafeLength(fp), false));
                             }
                             continue;
                         }
@@ -237,18 +237,64 @@ public static class Cleaner
     private static long DirSize(string path)
     {
         long total = 0;
+        foreach (var file in EnumerateFilesSafe(path))
+            total += SafeLength(file);
+        return total;
+    }
+
+    /// <summary>
+    /// Percorre arquivos recursivamente ignorando subpastas inacessíveis.
+    /// Directory.EnumerateFiles(..., AllDirectories) aborta a iteração no primeiro
+    /// UnauthorizedAccessException, escondendo tudo o que vem depois da pasta negada
+    /// (ex.: %TEMP%\WinSAT escondia o resto do TEMP).
+    /// </summary>
+    private static IEnumerable<string> EnumerateFilesSafe(string root)
+    {
+        var pending = new Stack<string>();
+        pending.Push(root);
+
+        while (pending.Count > 0)
+        {
+            var dir = pending.Pop();
+
+            string[] files;
+            try
+            {
+                files = Directory.GetFiles(dir);
+            }
+            catch
+            {
+                // pasta ilegível: segue para as próximas
+                continue;
+            }
+
+            foreach (var file in files)
+                yield return file;
+
+            string[] subdirs;
+            try
+            {
+                subdirs = Directory.GetDirectories(dir);
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (var subdir in subdirs)
+                pending.Push(subdir);
+        }
+    }
+
+    private static long SafeLength(string path)
+    {
         try
         {
-            foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
-            {
-                try
-                {
-                    total += new FileInfo(file).Length;
-                }
-                catch { /* ignorar arquivos inacessíveis */ }
-            }
+            return new FileInfo(path).Length;
         }
-        catch { /* ignorar pastas inacessíveis */ }
-        return total;
+        catch
+        {
+            return 0;
+        }
     }
 }
