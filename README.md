@@ -18,7 +18,7 @@ src/RetroCleaner.Core/   # lógica de negócio (sem UI)
   Residuals/             # canal 03: pastas órfãs, registro, serviços e tarefas
   Startup/               # canal 04: Run/RunOnce, pasta Startup, tarefas e Winlogon
   Support/               # helpers compartilhados (CSV do PowerShell)
-  Turns/                 # 12 alvos de limpeza (port do CLICleaner v1)
+  Targets/               # 12 alvos de limpeza (port do CLICleaner v1)
   Utilities/             # BytesFormatter etc.
 src/RetroCleaner.Cli/    # interface de linha de comando
 src/RetroCleaner.App/    # GUI WPF (4 canais: limpeza, disco, resíduos e startup)
@@ -26,6 +26,7 @@ src/RetroCleaner.App/    # GUI WPF (4 canais: limpeza, disco, resíduos e startu
   Theme/                 # tema configurável + presets + theme.json
   ViewModels/            # CleanViewModel, DiskViewModel, ResidueViewModel, StartupViewModel
   Views/                 # CleanView, DiskView, ResidueView, StartupView
+scripts/                 # publish.ps1 (binários portáteis self-contained)
 tests/RetroCleaner.Core.Tests/  # testes xUnit
 ```
 
@@ -78,6 +79,25 @@ O visual é retro-futurista (estilo Teenage Engineering) e o tema é configuráv
 
 O arquivo aceita qualquer cor hexadecimal e uma lista de fontes com fallback (`Departure Mono, JetBrains Mono, Cascadia Mono, Consolas`). Se o arquivo estiver ausente ou corrompido, o app volta ao preset TE Orange.
 
+## Publicar (portátil)
+
+Gera o executável self-contained (não exige .NET instalado na máquina de destino):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
+```
+
+Saída:
+
+```
+publish/win-x64/app/RetroCleaner.App.exe   # GUI (single-file, ~150 MB)
+publish/win-x64/cli/RetroCleaner.Cli.exe   # CLI (single-file, ~150 MB)
+publish/win-x64/publish-info.txt           # versão, runtime, commit
+```
+
+Opções: `-Runtime win-arm64`, `-Version 0.4.0`, `-SkipTests`, `-KeepOld`, `-OutputRoot <pasta>`.
+O script roda os testes antes do publish (use `-SkipTests` para pular).
+
 ## Testes e CI
 
 ```powershell
@@ -95,9 +115,11 @@ CI roda em todo push/PR no `windows-latest` com .NET 10 (build + test).
 - [x] Core do canal 04 (Startup): Run/RunOnce, pasta Startup, tarefas de logon e Winlogon, com assinatura/risco
 - [x] CLI `startup`
 - [x] GUI: canais 03 (Resíduos) e 04 (Startup) ligados ao Core
-- [ ] Renomear `Core/Turns` para `Core/Targets` (namespace já é `Targets`)
+- [ ] Modais de confirmação tematizados (limpar e cancelar limpeza) no estilo retro-futurista
+- [x] Renomear `Core/Turns` para `Core/Targets` (namespace já era `Targets`)
 - [ ] Elevação sob demanda para alvos privilegiados na GUI
-- [ ] Empacotamento (instalador/portable) e publicação no GitHub
+- [x] Publish portátil (`scripts/publish.ps1`, win-x64 self-contained single-file)
+- [ ] Instalador (Inno Setup ou MSIX) e release com os binários no GitHub
 
 ## Licença
 
