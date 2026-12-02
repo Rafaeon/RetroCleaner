@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RetroCleaner.App/RetroCleaner.App.csproj" />
+    <Project Path="src/RetroCleaner.Cli/RetroCleaner.Cli.csproj" />
+    <Project Path="src/RetroCleaner.Core/RetroCleaner.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RetroCleaner.Core.Tests/RetroCleaner.Core.Tests.csproj" />
+  </Folder>
+</Solution>

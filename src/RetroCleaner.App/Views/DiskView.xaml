@@ -1,0 +1,146 @@
+<UserControl x:Class="RetroCleaner.App.Views.DiskView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:RetroCleaner.App.Controls"
+             Background="{DynamicResource BgBrush}">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- CABEÇALHO -->
+        <StackPanel>
+            <TextBlock Text="CANAL 02" Style="{StaticResource LabelText}" />
+            <TextBlock Text="ESPAÇO EM DISCO" Style="{StaticResource H1Text}" Margin="0,2,0,0" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                       Text="Mapa das maiores pastas e dos arquivos que mais pesam." />
+        </StackPanel>
+
+        <!-- BARRA DE AÇÕES -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,18,0,14">
+            <TextBlock Text="RAIZ" Style="{StaticResource LabelText}"
+                       VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Style="{StaticResource RetroTextBox}" Width="170"
+                     Text="{Binding Root, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="PROFUNDIDADE" Style="{StaticResource LabelText}"
+                       VerticalAlignment="Center" Margin="16,0,8,0" />
+            <TextBox Style="{StaticResource RetroTextBox}" Width="56"
+                     Text="{Binding Depth, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Content="ANALISAR" Style="{StaticResource AccentButtonStyle}"
+                    Click="Analyze_Click" IsEnabled="{Binding IsIdle}" Margin="16,0,0,0" />
+            <TextBlock Text="{Binding StatusLine}" Style="{StaticResource MutedText}"
+                       VerticalAlignment="Center" Margin="16,0,0,0" />
+        </StackPanel>
+
+        <!-- RESUMO -->
+        <Border Grid.Row="2" Style="{StaticResource PanelBorder}" Margin="0,0,0,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <TextBlock Text="TOTAL" Style="{StaticResource LabelText}" />
+                    <TextBlock Text="{Binding TotalText}" FontSize="20"
+                               Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="USADO" Style="{StaticResource LabelText}" />
+                    <TextBlock Text="{Binding UsedText}" FontSize="20"
+                               Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="LIVRE" Style="{StaticResource LabelText}" />
+                    <TextBlock Text="{Binding FreeText}" FontSize="20"
+                               Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- LISTAS -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource PanelBorder}" Margin="0,0,10,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="MAIORES PASTAS" Style="{StaticResource LabelText}" Margin="0,0,0,10" />
+
+                    <Grid Grid.Row="1">
+                        <TextBlock Text="SEM DADOS · EXECUTE ANALISAR" Style="{StaticResource MutedText}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding HasNoReport, Converter={StaticResource BoolToVis}}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding TopDirs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,7">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding SizeText}" FontSize="11"
+                                                       Foreground="{DynamicResource AccentBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Path}" FontSize="11"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Path}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource PanelBorder}" Margin="10,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="ARQUIVOS &gt; 200 MB" Style="{StaticResource LabelText}" Margin="0,0,0,10" />
+
+                    <Grid Grid.Row="1">
+                        <TextBlock Text="SEM DADOS · EXECUTE ANALISAR" Style="{StaticResource MutedText}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding HasNoReport, Converter={StaticResource BoolToVis}}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding LargeFiles}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,7">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding SizeText}" FontSize="11"
+                                                       Foreground="{DynamicResource AccentBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Path}" FontSize="11"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Path}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

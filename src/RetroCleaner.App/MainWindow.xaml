@@ -1,0 +1,94 @@
+<Window x:Class="RetroCleaner.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RetroCleaner"
+        Width="1180" Height="760"
+        MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="{DynamicResource MonoFont}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== NAV LATERAL ===== -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="20,24,16,22">
+                    <TextBlock Text="RETRO" Foreground="{DynamicResource AccentBrush}"
+                               FontSize="22" FontWeight="Bold" />
+                    <TextBlock Text="CLEANER" Foreground="{DynamicResource TextBrush}"
+                               FontSize="22" FontWeight="Bold" />
+                    <TextBlock Text="v0.2.0 · WINDOWS" Style="{StaticResource LabelText}"
+                               Margin="0,6,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1">
+                    <TextBlock Text="CANAIS" Style="{StaticResource LabelText}"
+                               Margin="20,0,0,8" />
+                    <RadioButton x:Name="NavClean" Style="{StaticResource NavItemStyle}"
+                                 Content="01  LIMPEZA" GroupName="nav" Tag="clean"
+                                 Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavDisk" Style="{StaticResource NavItemStyle}"
+                                 Content="02  ESPAÇO EM DISCO" GroupName="nav" Tag="disk"
+                                 Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavResiduals" Style="{StaticResource NavItemStyle}"
+                                 Content="03  RESÍDUOS" GroupName="nav" Tag="residuals"
+                                 Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavStartup" Style="{StaticResource NavItemStyle}"
+                                 Content="04  STARTUP" GroupName="nav" Tag="startup"
+                                 Checked="Nav_Checked" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Margin="16,0,16,16">
+                    <Border Background="{DynamicResource SurfaceAltBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" Padding="10,8" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="PRIVILÉGIOS" Style="{StaticResource LabelText}" />
+                            <TextBlock x:Name="AdminLabel" Text="USUÁRIO PADRÃO"
+                                       Foreground="{DynamicResource TextBrush}"
+                                       FontSize="12" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button x:Name="ElevateButton" Content="ELEVAR (ADMIN)"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Click="Elevate_Click" Margin="0,0,0,8"
+                            HorizontalContentAlignment="Left" />
+
+                    <Button x:Name="ThemeButton" Content="TEMA"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Click="Theme_Click" Margin="0,0,0,10"
+                            HorizontalContentAlignment="Left" />
+
+                    <CheckBox x:Name="ScanlinesToggle" Content="SCANLINES"
+                              Style="{StaticResource RetroCheckBox}"
+                              Click="Scanlines_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== CONTEÚDO ===== -->
+        <Grid Grid.Column="1">
+            <ContentControl x:Name="ChannelHost" />
+            <Rectangle x:Name="ScanlineOverlay" Fill="{StaticResource ScanlineBrush}"
+                       IsHitTestVisible="False" Visibility="Collapsed" />
+        </Grid>
+    </Grid>
+</Window>

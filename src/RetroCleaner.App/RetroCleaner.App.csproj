@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>RetroCleaner.App</RootNamespace>
+    <SupportedOSPlatform>windows</SupportedOSPlatform>
+    <Version>0.2.0</Version>
+    <Product>RetroCleaner</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RetroCleaner.Core\RetroCleaner.Core.csproj" />
+  </ItemGroup>
+
+</Project>
