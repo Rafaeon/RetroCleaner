@@ -25,28 +25,8 @@ public partial class MainWindow : Window
 
         _views["clean"] = new CleanView();
         _views["disk"] = new DiskView();
-        _views["residuals"] = new ComingSoonView(
-            "03",
-            "RESÍDUOS",
-            "Caça-fantasmas de instalações antigas: pastas órfãs, entradas de registro, serviços e tarefas agendadas quebradas.",
-            new[]
-            {
-                "Pastas órfãs em Program Files / AppData",
-                "Chaves de desinstalação inválidas",
-                "Serviços apontando para executáveis ausentes",
-                "Tarefas agendadas órfãs"
-            });
-        _views["startup"] = new ComingSoonView(
-            "04",
-            "STARTUP",
-            "Auditoria de tudo que inicia com o Windows: registro Run/RunOnce, pasta Startup e tarefas de logon.",
-            new[]
-            {
-                "HKCU/HKLM Run e RunOnce",
-                "Pasta Startup do usuário e do sistema",
-                "Tarefas agendadas de logon",
-                "Origem, impacto e assinatura de cada entrada"
-            });
+        _views["residuals"] = new ResidueView();
+        _views["startup"] = new StartupView();
 
         NavClean.IsChecked = true;
         RefreshChrome();

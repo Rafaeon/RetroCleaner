@@ -1,0 +1,236 @@
+<UserControl x:Class="RetroCleaner.App.Views.StartupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:RetroCleaner.App.Controls"
+             Background="{DynamicResource BgBrush}">
+
+    <UserControl.Resources>
+        <Style x:Key="RiskBadgeText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RiskBadge}" Value="[ALTO]">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding RiskBadge}" Value="[MÉDIO]">
+                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="TargetStatusText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- CABEÇALHO -->
+        <StackPanel>
+            <TextBlock Text="CANAL 04" Style="{StaticResource LabelText}" />
+            <TextBlock Text="STARTUP" Style="{StaticResource H1Text}" Margin="0,2,0,0" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                       Text="Auditoria do que inicia com o Windows: Run/RunOnce, pasta Startup, tarefas de logon e Winlogon." />
+        </StackPanel>
+
+        <!-- BARRA DE AÇÕES -->
+        <StackPanel Grid.Row="1" Margin="0,18,0,10">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="SCAN" Style="{StaticResource AccentButtonStyle}"
+                        Click="Scan_Click" IsEnabled="{Binding IsIdle}" />
+                <Button Content="CANCELAR" Style="{StaticResource ActionButtonStyle}"
+                        Click="Cancel_Click" IsEnabled="{Binding IsBusy}" Margin="8,0,0,0" />
+
+                <Border Width="1" Background="{DynamicResource BorderBrush}"
+                        Margin="20,2,20,2" />
+
+                <ItemsControl ItemsSource="{Binding Sources}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="{Binding Label}"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                      Style="{StaticResource RetroCheckBox}"
+                                      Margin="0,0,12,0" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <TextBlock Text="{Binding StatusLine}" Style="{StaticResource MutedText}"
+                       Margin="0,8,0,0" />
+        </StackPanel>
+
+        <!-- PROGRESSO -->
+        <controls:SegmentBar Grid.Row="2" Height="10" Margin="0,0,0,14"
+                             Segments="48"
+                             IsIndeterminate="{Binding IsBusy}"
+                             FillBrush="{DynamicResource AccentBrush}"
+                             TrackBrush="{DynamicResource SurfaceAltBrush}" />
+
+        <!-- RESUMO -->
+        <Border Grid.Row="3" Style="{StaticResource PanelBorder}" Margin="0,0,0,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <TextBlock Text="ENTRADAS" Style="{StaticResource LabelText}" />
+                    <TextBlock Text="{Binding TotalCount}" FontSize="20"
+                               Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="RISCO ALTO" Style="{StaticResource LabelText}" />
+                    <TextBlock Text="{Binding HighCount}" FontSize="20"
+                               Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="RISCO MÉDIO" Style="{StaticResource LabelText}" />
+                    <TextBlock Text="{Binding MediumCount}" FontSize="20"
+                               Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="RISCO BAIXO" Style="{StaticResource LabelText}" />
+                    <TextBlock Text="{Binding LowCount}" FontSize="20"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ACHADOS -->
+        <Border Grid.Row="4" Style="{StaticResource PanelBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="ENTRADAS" Style="{StaticResource LabelText}" Margin="0,0,0,10" />
+
+                <Grid Grid.Row="1">
+                    <TextBlock Text="VARRENDO... AGUARDE"
+                               Style="{StaticResource MutedText}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+
+                    <TextBlock Text="NENHUMA VARREDURA · EXECUTE SCAN"
+                               Style="{StaticResource MutedText}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Visibility="{Binding HasNoReport, Converter={StaticResource BoolToVis}}" />
+
+                    <TextBlock Text="NENHUMA ENTRADA DE INICIALIZAÇÃO ENCONTRADA"
+                               Style="{StaticResource MutedText}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="0,0,0,10" Margin="0,0,0,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Width="58" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding RiskBadge}"
+                                                           Style="{StaticResource RiskBadgeText}" />
+                                                <TextBlock Text="{Binding SourceLabel}"
+                                                           Style="{StaticResource LabelText}"
+                                                           Margin="0,3,0,0" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                                <TextBlock Text="{Binding Name}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis" />
+
+                                                <Grid Margin="0,2,0,0"
+                                                      Visibility="{Binding ShowCommand, Converter={StaticResource BoolToVis}}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="COMANDO" Style="{StaticResource LabelText}"
+                                                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding CommandText}"
+                                                               Style="{StaticResource MutedText}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding CommandText}" />
+                                                </Grid>
+
+                                                <Grid Margin="0,2,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="ALVO" Style="{StaticResource LabelText}"
+                                                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding TargetText}"
+                                                               FontSize="11"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding TargetText}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding TargetStatus}"
+                                                               Style="{StaticResource TargetStatusText}"
+                                                               VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                </Grid>
+
+                                                <TextBlock Text="{Binding Origin}"
+                                                           Style="{StaticResource LabelText}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Origin}" Margin="0,3,0,0" />
+                                                <TextBlock Text="{Binding Detail}"
+                                                           Style="{StaticResource MutedText}"
+                                                           TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- RODAPÉ -->
+        <Grid Grid.Row="5" Margin="0,12,0,0">
+            <TextBlock Text="{Binding ScannedLine}" Style="{StaticResource LabelText}"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="AUDITORIA SOMENTE LEITURA · NADA É REMOVIDO"
+                       Style="{StaticResource LabelText}"
+                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+    </Grid>
+</UserControl>

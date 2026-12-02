@@ -21,11 +21,11 @@ src/RetroCleaner.Core/   # lógica de negócio (sem UI)
   Turns/                 # 12 alvos de limpeza (port do CLICleaner v1)
   Utilities/             # BytesFormatter etc.
 src/RetroCleaner.Cli/    # interface de linha de comando
-src/RetroCleaner.App/    # GUI WPF (canal 01 e 02 funcionais; 03/04 em construção)
+src/RetroCleaner.App/    # GUI WPF (4 canais: limpeza, disco, resíduos e startup)
   Controls/              # SegmentBar (barra de progresso segmentada)
   Theme/                 # tema configurável + presets + theme.json
-  ViewModels/            # CleanViewModel, DiskViewModel
-  Views/                 # CleanView, DiskView, ComingSoonView
+  ViewModels/            # CleanViewModel, DiskViewModel, ResidueViewModel, StartupViewModel
+  Views/                 # CleanView, DiskView, ResidueView, StartupView
 tests/RetroCleaner.Core.Tests/  # testes xUnit
 ```
 
@@ -65,8 +65,8 @@ A GUI tem nav lateral com 4 canais:
 
 1. **01 Limpeza** — alvos de higiene, scan em background, cancelável, e limpeza para a Lixeira
 2. **02 Espaço em disco** — resumo de uso, maiores pastas e arquivos > 200 MB
-3. **03 Resíduos** — Core pronto; UI em construção
-4. **04 Startup** — Core pronto; UI em construção
+3. **03 Resíduos** — scan por categoria, resumo e lista de achados (somente leitura)
+4. **04 Startup** — scan por origem, risco alto/médio/baixo, alvo, assinatura e origem (somente leitura)
 
 ### Tema
 
@@ -94,7 +94,8 @@ CI roda em todo push/PR no `windows-latest` com .NET 10 (build + test).
 - [x] Core do canal 03 (Resíduos): pastas órfãs, entradas de desinstalação, serviços e tarefas agendadas
 - [x] Core do canal 04 (Startup): Run/RunOnce, pasta Startup, tarefas de logon e Winlogon, com assinatura/risco
 - [x] CLI `startup`
-- [ ] GUI: ligar canais 03 e 04 (substituir placeholders)
+- [x] GUI: canais 03 (Resíduos) e 04 (Startup) ligados ao Core
+- [ ] Renomear `Core/Turns` para `Core/Targets` (namespace já é `Targets`)
 - [ ] Elevação sob demanda para alvos privilegiados na GUI
 - [ ] Empacotamento (instalador/portable) e publicação no GitHub
 
