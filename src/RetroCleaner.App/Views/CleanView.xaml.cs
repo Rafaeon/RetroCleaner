@@ -18,20 +18,73 @@ public partial class CleanView : UserControl
 
     private async void Apply_Click(object sender, RoutedEventArgs e)
     {
-        var owner = Window.GetWindow(this);
-        var answer = MessageBox.Show(
-            owner!,
-            "Enviar os itens encontrados para a Lixeira?\n\nOs arquivos continuam recuperáveis.",
-            "RetroCleaner · Limpeza",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No);
+        if (_viewModel.IsBusy)
+            return;
 
-        if (answer == MessageBoxResult.Yes)
+        if (_viewModel.SelectedCount == 0)
+        {
+            _viewModel.ReportSelectionRequired();
+            return;
+        }
+
+        var details = new List<ConfirmDetail>
+        {
+            new("ALVOS", _viewModel.SelectedSummary)
+        };
+
+        if (_viewModel.HasPotential)
+            details.Add(new ConfirmDetail("POTENCIAL", _viewModel.TotalValue));
+
+        details.Add(new ConfirmDetail("DESTINO", "LIXEIRA"));
+
+        var confirmed = ConfirmDialog.Ask(Window.GetWindow(this), new ConfirmRequest
+        {
+            Kicker = "CONFIRMAR LIMPEZA",
+            Title = "ENVIAR PARA A LIXEIRA?",
+            Message = "O conteúdo elegível dos alvos selecionados será movido para a Lixeira. " +
+                      "Os arquivos continuam recuperáveis.",
+            Note = "Alvos que exigem administrador são pulados quando o app não está elevado.",
+            ConfirmText = "LIMPAR",
+            CancelText = "VOLTAR",
+            Details = details
+        });
+
+        if (confirmed)
             await _viewModel.ApplyAsync();
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e) => _viewModel.Cancel();
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_viewModel.IsBusy)
+            return;
+
+        bool applying = _viewModel.IsApplying;
+
+        var details = new List<ConfirmDetail>();
+
+        if (_viewModel.Progress > 0)
+            details.Add(new ConfirmDetail("PROGRESSO", $"{_viewModel.Progress * 100:0}%"));
+
+        details.Add(new ConfirmDetail("AGORA", _viewModel.StatusLine));
+
+        var confirmed = ConfirmDialog.Ask(Window.GetWindow(this), new ConfirmRequest
+        {
+            Kicker = applying ? "CANCELAR LIMPEZA" : "CANCELAR VARREDURA",
+            Title = applying ? "INTERROMPER A LIMPEZA?" : "INTERROMPER A VARREDURA?",
+            Message = applying
+                ? "A limpeza em andamento será interrompida. O alvo atual termina de ser processado; os próximos não serão."
+                : "A varredura será interrompida e os resultados parciais serão descartados.",
+            Note = applying
+                ? "Arquivos já enviados para a Lixeira continuam recuperáveis."
+                : "Nada é alterado no sistema durante a varredura.",
+            ConfirmText = "INTERROMPER",
+            CancelText = "CONTINUAR",
+            Details = details
+        });
+
+        if (confirmed && _viewModel.IsBusy)
+            _viewModel.Cancel();
+    }
 
     private void SelectAll_Click(object sender, RoutedEventArgs e) => _viewModel.SelectAll();
 

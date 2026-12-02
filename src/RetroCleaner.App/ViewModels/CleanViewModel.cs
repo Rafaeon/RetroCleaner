@@ -97,6 +97,15 @@ public sealed class CleanViewModel : ObservableObject
 
     public bool IsIdle => !IsBusy;
 
+    /// <summary>True enquanto a operação em andamento é uma limpeza (e não uma varredura).</summary>
+    public bool IsApplying { get; private set; }
+
+    /// <summary>Quantidade selecionada, já no formato usado no modal de confirmação.</summary>
+    public string SelectedSummary => $"{SelectedCount} {(SelectedCount == 1 ? "ALVO" : "ALVOS")}";
+
+    /// <summary>Total estimado pelo último scan, se houver um disponível.</summary>
+    public bool HasPotential => TotalLabel == "POTENCIAL" && TotalValue != "—";
+
     public double Progress
     {
         get => _progress;
@@ -139,6 +148,8 @@ public sealed class CleanViewModel : ObservableObject
 
     public void Cancel() => _cts?.Cancel();
 
+    public void ReportSelectionRequired() => StatusLine = "SELECIONE AO MENOS UM ALVO";
+
     public Task ScanAsync() => RunAsync(apply: false);
 
     public Task ApplyAsync() => RunAsync(apply: true);
@@ -158,7 +169,9 @@ public sealed class CleanViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
 
+        IsApplying = apply;
         IsBusy = true;
+        StatusLine = apply ? "PREPARANDO LIMPEZA..." : "PREPARANDO VARREDURA...";
         Results.Clear();
         OnPropertyChanged(nameof(HasResults));
         Progress = 0;
