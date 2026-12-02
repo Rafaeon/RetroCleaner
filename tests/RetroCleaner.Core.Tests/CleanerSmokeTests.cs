@@ -23,6 +23,22 @@ public class CleanerSmokeTests
     }
 
     [Fact]
+    public void RunClean_WithCanceledToken_ThrowsOperationCanceledException()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var targets = CleanTargets.Build();
+
+        Assert.Throws<OperationCanceledException>(() => Cleaner.RunClean(
+            targets,
+            dryRun: true,
+            only: new HashSet<string> { "user-temp" },
+            admin: false,
+            cancellationToken: cts.Token));
+    }
+
+    [Fact]
     public void RunClean_WithOnlyFilter_ReturnsOnlyRequestedTargets()
     {
         var targets = CleanTargets.Build();

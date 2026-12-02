@@ -69,6 +69,8 @@ A GUI tem nav lateral com 4 canais:
 3. **03 Resíduos** — scan por categoria, resumo e lista de achados (somente leitura)
 4. **04 Startup** — scan por origem, risco alto/médio/baixo, alvo, assinatura e origem (somente leitura)
 
+A limpeza envia para a Lixeira em lotes de 256 itens usando `IFileOperation` (a API do Explorer). O progresso anda dentro do alvo e **CANCELAR** interrompe entre lotes, sem esperar o alvo terminar. Nada é apagado permanentemente: se um item não puder ir para a Lixeira, ele fica no disco e aparece como erro no resultado.
+
 Confirmações (limpar e interromper uma limpeza ou varredura) usam um modal próprio do app, no mesmo estilo e tema — sem `MessageBox` nativo. `ENTER` confirma, `ESC` cancela, e o cabeçalho arrasta a janela.
 
 ### Tema
@@ -119,6 +121,8 @@ CI roda em todo push/PR no `windows-latest` com .NET 10 (build + test).
 - [x] GUI: canais 03 (Resíduos) e 04 (Startup) ligados ao Core
 - [x] Modais de confirmação tematizados (limpar e cancelar limpeza) no estilo retro-futurista
 - [x] Renomear `Core/Turns` para `Core/Targets` (namespace já era `Targets`)
+- [x] Lixeira em lote (`IFileOperation`, 256 itens por chamada) e sem fallback de exclusão permanente
+- [x] Cancelamento dentro de um alvo (progresso por lote; `CANCELAR` responde em segundos)
 - [ ] Elevação sob demanda para alvos privilegiados na GUI
 - [x] Publish portátil (`scripts/publish.ps1`, win-x64 self-contained single-file)
 - [ ] Instalador (Inno Setup ou MSIX) e release com os binários no GitHub

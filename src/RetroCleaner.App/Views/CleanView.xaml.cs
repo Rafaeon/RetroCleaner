@@ -72,7 +72,7 @@ public partial class CleanView : UserControl
             Kicker = applying ? "CANCELAR LIMPEZA" : "CANCELAR VARREDURA",
             Title = applying ? "INTERROMPER A LIMPEZA?" : "INTERROMPER A VARREDURA?",
             Message = applying
-                ? "A limpeza em andamento será interrompida. O alvo atual termina de ser processado; os próximos não serão."
+                ? "A limpeza será interrompida. O lote em andamento termina de ser enviado à Lixeira; o restante não é processado."
                 : "A varredura será interrompida e os resultados parciais serão descartados.",
             Note = applying
                 ? "Arquivos já enviados para a Lixeira continuam recuperáveis."

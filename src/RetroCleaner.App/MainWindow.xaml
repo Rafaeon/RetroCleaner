@@ -34,7 +34,7 @@
                                FontSize="22" FontWeight="Bold" />
                     <TextBlock Text="CLEANER" Foreground="{DynamicResource TextBrush}"
                                FontSize="22" FontWeight="Bold" />
-                    <TextBlock Text="v0.3.1 · WINDOWS" Style="{StaticResource LabelText}"
+                    <TextBlock Text="v0.3.2 · WINDOWS" Style="{StaticResource LabelText}"
                                Margin="0,6,0,0" />
                 </StackPanel>
 

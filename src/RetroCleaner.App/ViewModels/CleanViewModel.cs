@@ -66,6 +66,9 @@ public sealed class CleanViewModel : ObservableObject
     private string _totalLabel = "POTENCIAL";
     private string _totalValue = "—";
     private CancellationTokenSource? _cts;
+    private long _committedBytes;
+    private CleanProgress? _lastProgress;
+    private int _runId;
 
     public CleanViewModel()
     {
@@ -168,6 +171,7 @@ public sealed class CleanViewModel : ObservableObject
 
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
+        int runId = ++_runId;
 
         IsApplying = apply;
         IsBusy = true;
@@ -181,19 +185,32 @@ public sealed class CleanViewModel : ObservableObject
         long totalBytes = 0;
         int done = 0;
         string verb = apply ? "LIMPANDO" : "VARRENDO";
+        _committedBytes = 0;
+        _lastProgress = null;
 
         try
         {
-            foreach (var target in selected)
+            for (int index = 0; index < selected.Count; index++)
             {
                 token.ThrowIfCancellationRequested();
+
+                var target = selected[index];
                 StatusLine = $"{verb} {target.Name.ToUpperInvariant()}";
 
+                var reporter = apply
+                    ? new Progress<CleanProgress>(p => ReportProgress(p, selected.Count))
+                    : null;
+
                 var result = await Task.Run(
-                    () => Cleaner.RunClean(new[] { target }, dryRun: !apply).Results[0],
+                    () => Cleaner.RunClean(
+                        new[] { target },
+                        dryRun: !apply,
+                        cancellationToken: token,
+                        progress: reporter).Results[0],
                     token);
 
                 totalBytes += apply ? result.FreedBytes : result.TotalBytes;
+                _committedBytes = totalBytes;
 
                 Results.Add(new ResultRow(
                     result.Target.Name,
@@ -212,6 +229,7 @@ public sealed class CleanViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            AddPartialResult();
             StatusLine = "CANCELADO";
         }
         catch (Exception ex)
@@ -224,6 +242,37 @@ public sealed class CleanViewModel : ObservableObject
             _cts?.Dispose();
             _cts = null;
         }
+    }
+
+    private void ReportProgress(CleanProgress progress, int targetCount)
+    {
+        // O Progress<T> entrega via dispatcher: um callback atrasado pode chegar
+        // depois de a operação terminar ou ser cancelada. Ignora nesse caso.
+        if (!IsBusy)
+            return;
+
+        _lastProgress = progress;
+
+        // O lote já foi enviado: a barra anda dentro do alvo sem esperar o fim dele.
+        Progress = (progress.TargetIndex + progress.Fraction) / targetCount;
+        TotalValue = BytesFormatter.Format(_committedBytes + progress.FreedBytes);
+        StatusLine = $"LIMPANDO {progress.Target.Name.ToUpperInvariant()} {progress.Processed}/{progress.Total}";
+    }
+
+    /// <summary>Se a limpeza foi cancelada no meio de um alvo, registra o que já foi feito.</summary>
+    private void AddPartialResult()
+    {
+        if (!IsApplying || _lastProgress is not { Total: > 0 } progress || progress.Processed >= progress.Total)
+            return;
+
+        Results.Add(new ResultRow(
+            progress.Target.Name,
+            progress.Processed,
+            BytesFormatter.Format(progress.FreedBytes),
+            "CANCELADO"));
+
+        OnPropertyChanged(nameof(HasResults));
+        TotalValue = BytesFormatter.Format(_committedBytes + progress.FreedBytes);
     }
 
     private static string Describe(TargetResult result, bool apply)
