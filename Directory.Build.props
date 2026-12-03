@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    Shared assembly metadata and version for every project (App, Cli, Core,
+    tests). The release workflow refuses a tag that does not match <Version>.
+  -->
+  <PropertyGroup>
+    <Version>0.3.4</Version>
+    <Company>rafaeon</Company>
+    <Authors>rafaeon</Authors>
+    <Product>RetroCleaner</Product>
+    <Copyright>Copyright (c) 2026 rafaeon</Copyright>
+    <RepositoryUrl>https://github.com/Rafaeon/RetroCleaner</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RetroCleanerIcon>$(MSBuildThisFileDirectory)src\RetroCleaner.App\Assets\retrocleaner.ico</RetroCleanerIcon>
+  </PropertyGroup>
+</Project>

@@ -19,6 +19,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        var version = typeof(MainWindow).Assembly.GetName().Version;
+        VersionLabel.Text = version is null
+            ? "WINDOWS"
+            : $"v{version.Major}.{version.Minor}.{version.Build} · WINDOWS";
+
         _theme = ThemeService.Current;
 
         _views["clean"] = new CleanView();

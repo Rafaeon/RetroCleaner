@@ -2,7 +2,7 @@
 ;
 ; Built by scripts/build-installer.ps1, which passes the version, runtime and
 ; output paths below. The script can also be compiled directly from Inno Setup:
-;   iscc /DMyAppVersion=0.3.3 installer/RetroCleaner.iss
+;   iscc /DMyAppVersion=0.3.4 installer/RetroCleaner.iss
 
 #define MyAppName "RetroCleaner"
 #define MyAppPublisher "rafaeon"
@@ -49,6 +49,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+SetupIconFile=..\src\RetroCleaner.App\Assets\retrocleaner.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
 LicenseFile=..\LICENSE
@@ -57,6 +58,7 @@ RestartApplications=no
 SetupLogging=yes
 VersionInfoVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}
+VersionInfoCopyright=Copyright (c) 2026 rafaeon
 VersionInfoDescription={#MyAppName} installer
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}

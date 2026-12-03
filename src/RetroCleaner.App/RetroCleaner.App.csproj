@@ -8,12 +8,13 @@
     <Nullable>enable</Nullable>
     <RootNamespace>RetroCleaner.App</RootNamespace>
     <SupportedOSPlatform>windows</SupportedOSPlatform>
-    <Version>0.3.3</Version>
-    <Product>RetroCleaner</Product>
+    <AssemblyTitle>RetroCleaner</AssemblyTitle>
+    <ApplicationIcon>$(RetroCleanerIcon)</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\RetroCleaner.Core\RetroCleaner.Core.csproj" />
+    <Resource Include="Assets\retrocleaner.ico" />
   </ItemGroup>
 
 </Project>

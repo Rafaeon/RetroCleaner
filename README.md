@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/RetroCleaner.App/Assets/retrocleaner-256.png" width="96" alt="RetroCleaner">
+</p>
+
 # RetroCleaner
 
 CLI + GUI (WPF) de higiene e auditoria de sistema para Windows, nascido do [CLICleaner v1](https://github.com/Rafaeon/clicleaner).
@@ -23,12 +27,14 @@ src/RetroCleaner.Core/   # lógica de negócio (sem UI)
   Utilities/             # BytesFormatter etc.
 src/RetroCleaner.Cli/    # interface de linha de comando
 src/RetroCleaner.App/    # GUI WPF (4 canais: limpeza, disco, resíduos e startup)
+  Assets/                # ícone do app (ICO 16–256 px) + preview 256
   Controls/              # SegmentBar (barra de progresso segmentada)
   Theme/                 # tema configurável + presets + theme.json
   ViewModels/            # CleanViewModel, DiskViewModel, ResidueViewModel, StartupViewModel
   Views/                 # CleanView, DiskView, ResidueView, StartupView, ConfirmDialog
-scripts/                 # publish.ps1 (portáteis) + build-installer.ps1 (Inno Setup)
+scripts/                 # publish.ps1 (portáteis), build-installer.ps1 (Inno Setup), generate-icon.ps1
 installer/               # RetroCleaner.iss (instalador Windows)
+Directory.Build.props    # versão e metadados compartilhados dos assemblies
 tests/RetroCleaner.Core.Tests/  # testes xUnit
 ```
 
@@ -76,6 +82,8 @@ A limpeza envia para a Lixeira em lotes de 256 itens usando `IFileOperation` (a 
 Alvos que exigem administrador (Temp do Windows, Prefetch, Delivery Optimization, Windows Update e WER) pedem elevação **na hora**, sem reiniciar o app: o próprio executável é aberto como worker via UAC, limpa só esses alvos e devolve progresso/resultado pelo journal. Os alvos de usuário continuam no processo normal; se o UAC for cancelado, nada é alterado. Se o app já estiver elevado, tudo roda direto.
 
 Confirmações (limpar e interromper uma limpeza ou varredura) usam um modal próprio do app, no mesmo estilo e tema — sem `MessageBox` nativo. `ENTER` confirma, `ESC` cancela, e o cabeçalho arrasta a janela.
+
+O GUI, o CLI e o instalador usam o mesmo ícone próprio (quadrado escuro, moldura laranja e barras creme). A versão mostrada na barra lateral vem do assembly, não de um texto fixo.
 
 ### Tema
 
@@ -128,8 +136,8 @@ powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1
 O script publica os binários e compila `installer/RetroCleaner.iss`:
 
 ```
-publish/win-x64/installer/RetroCleaner-0.3.3-win-x64-setup.exe
-publish/win-x64/installer/RetroCleaner-0.3.3-win-x64-setup.exe.sha256
+publish/win-x64/installer/RetroCleaner-0.3.4-win-x64-setup.exe
+publish/win-x64/installer/RetroCleaner-0.3.4-win-x64-setup.exe.sha256
 ```
 
 Opções: `-Version 0.4.0`, `-SkipPublish` (reusa o publish existente), `-SkipTests`, `-Iscc <caminho>`.
@@ -139,8 +147,8 @@ Opções: `-Version 0.4.0`, `-SkipPublish` (reusa o publish existente), `-SkipTe
 O workflow `.github/workflows/release.yml` dispara em tags `v*` (ou manualmente em **Actions → Release → Run workflow**):
 
 ```powershell
-git tag v0.3.3
-git push origin v0.3.3
+git tag v0.3.4
+git push origin v0.3.4
 ```
 
 Ele roda os testes, publica o portátil, gera o instalador e o zip portátil, calcula SHA-256 e cria a release no GitHub com os três arquivos anexados (`setup.exe`, `portable.zip`, `.sha256`).
@@ -169,6 +177,7 @@ CI roda em todo push/PR no `windows-latest` com .NET 10 (build + test). O workfl
 - [x] Elevação sob demanda para alvos privilegiados na GUI (worker via UAC, sem reiniciar)
 - [x] Publish portátil (`scripts/publish.ps1`, win-x64 self-contained single-file)
 - [x] Instalador (Inno Setup) e release no GitHub com os binários + checksums
+- [x] Ícone do app (executável, janela, CLI e instalador) e versão centralizada nos assemblies
 
 ## Licença
 

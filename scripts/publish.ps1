@@ -21,7 +21,7 @@
 
 .PARAMETER Version
     Optional version override (for example 0.3.0). Defaults to the version
-    declared in RetroCleaner.App.csproj.
+    declared in Directory.Build.props.
 
 .PARAMETER OutputRoot
     Root folder for the publish output. Default: <repo>/publish.

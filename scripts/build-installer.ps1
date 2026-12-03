@@ -13,7 +13,7 @@
 
 .PARAMETER Version
     Version override (MAJOR.MINOR.PATCH). Defaults to the version in
-    src/RetroCleaner.App/RetroCleaner.App.csproj.
+    Directory.Build.props (falling back to the app csproj).
 
 .PARAMETER Runtime
     Runtime identifier used by publish.ps1. Default: win-x64.
@@ -65,6 +65,7 @@ if (-not $OutputRoot) {
 $OutputRoot = [System.IO.Path]::GetFullPath($OutputRoot)
 
 $appProject = Join-Path $repoRoot 'src\RetroCleaner.App\RetroCleaner.App.csproj'
+$propsFile = Join-Path $repoRoot 'Directory.Build.props'
 $issPath = Join-Path $repoRoot 'installer\RetroCleaner.iss'
 $publishRoot = Join-Path $OutputRoot $Runtime
 $appExe = Join-Path $publishRoot "app\RetroCleaner.App.exe"
@@ -148,11 +149,12 @@ if ($Runtime -ne 'win-x64') {
 }
 
 if (-not $Version) {
-    $Version = Get-ProjectVersion -Path $appProject
+    $versionFile = if (Test-Path -LiteralPath $propsFile) { $propsFile } else { $appProject }
+    $Version = Get-ProjectVersion -Path $versionFile
 }
 
 if ($Version -notmatch '^\d+\.\d+\.\d+$') {
-    throw "Invalid version '$Version'. Use MAJOR.MINOR.PATCH (for example 0.3.3)."
+    throw "Invalid version '$Version'. Use MAJOR.MINOR.PATCH (for example 0.3.4)."
 }
 
 Write-Host ''

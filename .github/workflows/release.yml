@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versao sem o prefixo v (ex.: 0.3.3)"
+        description: "Versao sem o prefixo v (ex.: 0.3.4)"
         required: true
         type: string
 
@@ -52,7 +52,19 @@ jobs:
           }
 
           if ($version -notmatch '^\d+\.\d+\.\d+$') {
-            throw "Versao invalida: '$version'. Use MAJOR.MINOR.PATCH (ex.: 0.3.3)."
+            throw "Versao invalida: '$version'. Use MAJOR.MINOR.PATCH (ex.: 0.3.4)."
+          }
+
+          [xml]$props = Get-Content -LiteralPath 'Directory.Build.props'
+          $projectVersion = @($props.Project.PropertyGroup) |
+            ForEach-Object { $_.Version } |
+            Where-Object { $_ } |
+            Select-Object -First 1
+          if (-not $projectVersion) {
+            throw 'Version not found in Directory.Build.props.'
+          }
+          if ($version -ne $projectVersion) {
+            throw "Versao '$version' nao bate com Directory.Build.props ($projectVersion)."
           }
 
           "version=$version" >> $env:GITHUB_OUTPUT

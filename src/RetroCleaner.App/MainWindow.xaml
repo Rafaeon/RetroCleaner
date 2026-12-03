@@ -7,6 +7,7 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextBrush}"
+        Icon="Assets/retrocleaner.ico"
         FontFamily="{DynamicResource MonoFont}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True">
@@ -34,7 +35,7 @@
                                FontSize="22" FontWeight="Bold" />
                     <TextBlock Text="CLEANER" Foreground="{DynamicResource TextBrush}"
                                FontSize="22" FontWeight="Bold" />
-                    <TextBlock Text="v0.3.3 · WINDOWS" Style="{StaticResource LabelText}"
+                    <TextBlock x:Name="VersionLabel" Text="WINDOWS" Style="{StaticResource LabelText}"
                                Margin="0,6,0,0" />
                 </StackPanel>
 
