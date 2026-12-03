@@ -34,7 +34,7 @@
                                FontSize="22" FontWeight="Bold" />
                     <TextBlock Text="CLEANER" Foreground="{DynamicResource TextBrush}"
                                FontSize="22" FontWeight="Bold" />
-                    <TextBlock Text="v0.3.2 · WINDOWS" Style="{StaticResource LabelText}"
+                    <TextBlock Text="v0.3.3 · WINDOWS" Style="{StaticResource LabelText}"
                                Margin="0,6,0,0" />
                 </StackPanel>
 
@@ -64,13 +64,11 @@
                             <TextBlock x:Name="AdminLabel" Text="USUÁRIO PADRÃO"
                                        Foreground="{DynamicResource TextBrush}"
                                        FontSize="12" Margin="0,4,0,0" />
+                            <TextBlock x:Name="AdminHint" Text="ALVOS ADMIN PEDEM UAC"
+                                       Style="{StaticResource LabelText}"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
-
-                    <Button x:Name="ElevateButton" Content="ELEVAR (ADMIN)"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Click="Elevate_Click" Margin="0,0,0,8"
-                            HorizontalContentAlignment="Left" />
 
                     <Button x:Name="ThemeButton" Content="TEMA"
                             Style="{StaticResource ActionButtonStyle}"

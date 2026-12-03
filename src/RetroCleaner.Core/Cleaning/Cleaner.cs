@@ -234,6 +234,11 @@ public static class Cleaner
                         items.Add(new CleanItem(match, new FileInfo(match).Length, false));
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    // Cancelamento não é erro de coleta: precisa interromper o alvo.
+                    throw;
+                }
                 catch (Exception exc)
                 {
                     errors.Add($"{match}: {exc.Message}");

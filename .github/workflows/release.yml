@@ -1,0 +1,155 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versao sem o prefixo v (ex.: 0.3.3)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
+            $version = $env:INPUT_VERSION.Trim()
+          }
+          else {
+            $version = $env:REF_NAME -replace '^v', ''
+          }
+
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Versao invalida: '$version'. Use MAJOR.MINOR.PATCH (ex.: 0.3.3)."
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test RetroCleaner.slnx -c Release --nologo
+
+      - name: Publish portable
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/publish.ps1 -Version $env:VERSION -SkipTests
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $candidates = @(
+            (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')
+          )
+          $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+
+          if (-not $iscc) {
+            Write-Host 'Inno Setup not found, installing with Chocolatey...'
+            choco install innosetup --no-progress -y
+            $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          }
+
+          ./scripts/build-installer.ps1 -Version $env:VERSION -SkipPublish -Iscc $iscc
+
+      - name: Package portable zip
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $root = 'publish/win-x64'
+          $zip = "publish/RetroCleaner-${env:VERSION}-win-x64-portable.zip"
+
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+
+          Compress-Archive -Path "$root\app", "$root\cli", "$root\publish-info.txt", "LICENSE" `
+            -DestinationPath $zip -CompressionLevel Optimal
+
+          $size = (Get-Item -LiteralPath $zip).Length
+          Write-Host ("Portable zip: {0} ({1:N1} MB)" -f $zip, ($size / 1MB))
+
+      - name: Create checksums
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $files = @(
+            "publish/RetroCleaner-${env:VERSION}-win-x64-portable.zip",
+            "publish/win-x64/installer/RetroCleaner-${env:VERSION}-win-x64-setup.exe"
+          )
+
+          $lines = foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath $file)) {
+              throw "Missing release asset: $file"
+            }
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLower()
+            "$hash  $(Split-Path -Leaf $file)"
+          }
+
+          $checksumPath = "publish/RetroCleaner-${env:VERSION}-win-x64.sha256"
+          $lines | Set-Content -LiteralPath $checksumPath -Encoding ASCII
+          Get-Content -LiteralPath $checksumPath
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $assets = @(
+            "publish/RetroCleaner-${env:VERSION}-win-x64-portable.zip",
+            "publish/win-x64/installer/RetroCleaner-${env:VERSION}-win-x64-setup.exe",
+            "publish/RetroCleaner-${env:VERSION}-win-x64.sha256"
+          )
+
+          gh release view $env:TAG --json tagName 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $env:TAG already exists, uploading assets with --clobber."
+            gh release upload $env:TAG @assets --clobber
+          }
+          else {
+            gh release create $env:TAG @assets `
+              --target $env:GITHUB_SHA `
+              --title "RetroCleaner v$env:VERSION" `
+              --generate-notes
+          }
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "gh release failed with exit code $LASTEXITCODE."
+          }

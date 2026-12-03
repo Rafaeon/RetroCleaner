@@ -15,6 +15,7 @@ CLI + GUI (WPF) de higiene e auditoria de sistema para Windows, nascido do [CLIC
 src/RetroCleaner.Core/   # lógica de negócio (sem UI)
   Cleaning/              # limpeza (dry-run/apply + Lixeira)
   Disk/                  # analisador de espaço em disco
+  Elevation/             # worker elevado sob demanda (UAC) + journal de progresso
   Residuals/             # canal 03: pastas órfãs, registro, serviços e tarefas
   Startup/               # canal 04: Run/RunOnce, pasta Startup, tarefas e Winlogon
   Support/               # helpers compartilhados (CSV do PowerShell)
@@ -26,7 +27,8 @@ src/RetroCleaner.App/    # GUI WPF (4 canais: limpeza, disco, resíduos e startu
   Theme/                 # tema configurável + presets + theme.json
   ViewModels/            # CleanViewModel, DiskViewModel, ResidueViewModel, StartupViewModel
   Views/                 # CleanView, DiskView, ResidueView, StartupView, ConfirmDialog
-scripts/                 # publish.ps1 (binários portáteis self-contained)
+scripts/                 # publish.ps1 (portáteis) + build-installer.ps1 (Inno Setup)
+installer/               # RetroCleaner.iss (instalador Windows)
 tests/RetroCleaner.Core.Tests/  # testes xUnit
 ```
 
@@ -69,7 +71,9 @@ A GUI tem nav lateral com 4 canais:
 3. **03 Resíduos** — scan por categoria, resumo e lista de achados (somente leitura)
 4. **04 Startup** — scan por origem, risco alto/médio/baixo, alvo, assinatura e origem (somente leitura)
 
-A limpeza envia para a Lixeira em lotes de 256 itens usando `IFileOperation` (a API do Explorer). O progresso anda dentro do alvo e **CANCELAR** interrompe entre lotes, sem esperar o alvo terminar. Nada é apagado permanentemente: se um item não puder ir para a Lixeira, ele fica no disco e aparece como erro no resultado.
+A limpeza envia para a Lixeira em lotes de 256 itens usando `IFileOperation` (a API do Explorer). O progresso anda dentro do alvo e **CANCELAR** interrompe entre lotes, sem esperar o alvo terminar — inclusive durante a varredura. Nada é apagado permanentemente: se um item não puder ir para a Lixeira, ele fica no disco e aparece como erro no resultado.
+
+Alvos que exigem administrador (Temp do Windows, Prefetch, Delivery Optimization, Windows Update e WER) pedem elevação **na hora**, sem reiniciar o app: o próprio executável é aberto como worker via UAC, limpa só esses alvos e devolve progresso/resultado pelo journal. Os alvos de usuário continuam no processo normal; se o UAC for cancelado, nada é alterado. Se o app já estiver elevado, tudo roda direto.
 
 Confirmações (limpar e interromper uma limpeza ou varredura) usam um modal próprio do app, no mesmo estilo e tema — sem `MessageBox` nativo. `ENTER` confirma, `ESC` cancela, e o cabeçalho arrasta a janela.
 
@@ -82,6 +86,17 @@ O visual é retro-futurista (estilo Teenage Engineering) e o tema é configuráv
 ```
 
 O arquivo aceita qualquer cor hexadecimal e uma lista de fontes com fallback (`Departure Mono, JetBrains Mono, Cascadia Mono, Consolas`). Se o arquivo estiver ausente ou corrompido, o app volta ao preset TE Orange.
+
+## Instalar
+
+Baixe o instalador da versão mais recente em [Releases](https://github.com/Rafaeon/RetroCleaner/releases/latest):
+
+- `RetroCleaner-<versão>-win-x64-setup.exe` — instala por usuário em `%LOCALAPPDATA%\Programs\RetroCleaner`, cria atalho no Menu Iniciar (e opcionalmente na área de trabalho) e registra a desinstalação em Configurações → Aplicativos.
+- `RetroCleaner-<versão>-win-x64-portable.zip` — GUI + CLI + licença, sem instalação.
+
+O instalador **não pede administrador**: a elevação acontece só quando um alvo administrativo é limpo. Também é possível escolher a instalação para todos os usuários no wizard (aí sim com UAC). O CLI fica em `%LOCALAPPDATA%\Programs\RetroCleaner\RetroCleaner.Cli.exe`.
+
+O instalador ainda não é assinado digitalmente, então o SmartScreen pode exibir um aviso na primeira execução (**Mais informações → Executar assim mesmo**). Os checksums SHA-256 ficam na mesma release.
 
 ## Publicar (portátil)
 
@@ -102,13 +117,41 @@ publish/win-x64/publish-info.txt           # versão, runtime, commit
 Opções: `-Runtime win-arm64`, `-Version 0.4.0`, `-SkipTests`, `-KeepOld`, `-OutputRoot <pasta>`.
 O script roda os testes antes do publish (use `-SkipTests` para pular).
 
+### Instalador
+
+Requer [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1
+```
+
+O script publica os binários e compila `installer/RetroCleaner.iss`:
+
+```
+publish/win-x64/installer/RetroCleaner-0.3.3-win-x64-setup.exe
+publish/win-x64/installer/RetroCleaner-0.3.3-win-x64-setup.exe.sha256
+```
+
+Opções: `-Version 0.4.0`, `-SkipPublish` (reusa o publish existente), `-SkipTests`, `-Iscc <caminho>`.
+
+## Release
+
+O workflow `.github/workflows/release.yml` dispara em tags `v*` (ou manualmente em **Actions → Release → Run workflow**):
+
+```powershell
+git tag v0.3.3
+git push origin v0.3.3
+```
+
+Ele roda os testes, publica o portátil, gera o instalador e o zip portátil, calcula SHA-256 e cria a release no GitHub com os três arquivos anexados (`setup.exe`, `portable.zip`, `.sha256`).
+
 ## Testes e CI
 
 ```powershell
 dotnet test tests/RetroCleaner.Core.Tests/RetroCleaner.Core.Tests.csproj -c Release
 ```
 
-CI roda em todo push/PR no `windows-latest` com .NET 10 (build + test).
+CI roda em todo push/PR no `windows-latest` com .NET 10 (build + test). O workflow de release roda em tags `v*` e publica os binários no GitHub.
 
 ## Roadmap
 
@@ -123,10 +166,10 @@ CI roda em todo push/PR no `windows-latest` com .NET 10 (build + test).
 - [x] Renomear `Core/Turns` para `Core/Targets` (namespace já era `Targets`)
 - [x] Lixeira em lote (`IFileOperation`, 256 itens por chamada) e sem fallback de exclusão permanente
 - [x] Cancelamento dentro de um alvo (progresso por lote; `CANCELAR` responde em segundos)
-- [ ] Elevação sob demanda para alvos privilegiados na GUI
+- [x] Elevação sob demanda para alvos privilegiados na GUI (worker via UAC, sem reiniciar)
 - [x] Publish portátil (`scripts/publish.ps1`, win-x64 self-contained single-file)
-- [ ] Instalador (Inno Setup ou MSIX) e release com os binários no GitHub
+- [x] Instalador (Inno Setup) e release no GitHub com os binários + checksums
 
 ## Licença
 
-MIT
+[MIT](LICENSE)

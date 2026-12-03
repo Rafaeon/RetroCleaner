@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -61,7 +59,7 @@ public partial class MainWindow : Window
         ThemeButton.Content = $"TEMA: {_theme.Name}";
         AdminLabel.Text = isAdmin ? "ADMINISTRADOR" : "USUÁRIO PADRÃO";
         AdminLabel.Foreground = (Brush)FindResource(isAdmin ? "AccentBrush" : "TextBrush");
-        ElevateButton.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
+        AdminHint.Text = isAdmin ? "ALVOS ADMIN LIBERADOS" : "ALVOS ADMIN PEDEM UAC";
 
         ScanlinesToggle.IsChecked = _theme.Scanlines;
         ScanlineOverlay.Visibility = _theme.Scanlines ? Visibility.Visible : Visibility.Collapsed;
@@ -91,29 +89,6 @@ public partial class MainWindow : Window
         _theme.Scanlines = ScanlinesToggle.IsChecked == true;
         ThemeService.Set(_theme);
         RefreshChrome();
-    }
-
-    private void Elevate_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var executable = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(executable))
-                return;
-
-            Process.Start(new ProcessStartInfo(executable)
-            {
-                UseShellExecute = true,
-                Verb = "runas",
-                WorkingDirectory = AppContext.BaseDirectory
-            });
-
-            Close();
-        }
-        catch (Win32Exception)
-        {
-            // UAC cancelado pelo usuário
-        }
     }
 
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]

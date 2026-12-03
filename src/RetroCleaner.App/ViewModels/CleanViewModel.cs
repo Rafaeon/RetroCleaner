@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using RetroCleaner.App.Utilities;
 using RetroCleaner.Core.Cleaning;
+using RetroCleaner.Core.Elevation;
 using RetroCleaner.Core.Targets;
 using RetroCleaner.Core.Utilities;
 
@@ -60,6 +61,9 @@ public sealed class ResultRow
 
 public sealed class CleanViewModel : ObservableObject
 {
+    private sealed record PartialProgress(
+        int Index, string TargetName, int Processed, int Total, long FreedBytes);
+
     private bool _isBusy;
     private double _progress;
     private string _statusLine = "PRONTO";
@@ -67,8 +71,10 @@ public sealed class CleanViewModel : ObservableObject
     private string _totalValue = "—";
     private CancellationTokenSource? _cts;
     private long _committedBytes;
-    private CleanProgress? _lastProgress;
+    private int _completed;
     private int _runId;
+    private string? _currentTargetId;
+    private PartialProgress? _partial;
 
     public CleanViewModel()
     {
@@ -183,22 +189,186 @@ public sealed class CleanViewModel : ObservableObject
         TotalValue = "—";
 
         long totalBytes = 0;
-        int done = 0;
         string verb = apply ? "LIMPANDO" : "VARRENDO";
         _committedBytes = 0;
-        _lastProgress = null;
+        _completed = 0;
+        _currentTargetId = null;
+        _partial = null;
+
+        var indexById = selected
+            .Select((target, index) => (target.Id, index))
+            .ToDictionary(x => x.Id, x => x.index, StringComparer.OrdinalIgnoreCase);
+
+        var targetById = selected.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+        var rows = new ResultRow?[selected.Count];
+
+        void RefreshResults()
+        {
+            Results.Clear();
+            foreach (var row in rows)
+            {
+                if (row is not null)
+                    Results.Add(row);
+            }
+
+            OnPropertyChanged(nameof(HasResults));
+        }
+
+        void PlaceRow(int index, ResultRow row)
+        {
+            rows[index] = row;
+            RefreshResults();
+        }
+
+        void Advance(long bytes)
+        {
+            _partial = null;
+            totalBytes += bytes;
+            _committedBytes = totalBytes;
+            _completed++;
+            Progress = (double)_completed / selected.Count;
+            TotalValue = BytesFormatter.Format(totalBytes);
+        }
+
+        void HandleProgress(CleanProgress progress)
+        {
+            // O Progress<T> entrega via dispatcher: um callback atrasado pode chegar
+            // depois de o alvo terminar. Ignora se não é mais o alvo atual.
+            if (!IsBusy || runId != _runId || _currentTargetId != progress.Target.Id)
+                return;
+
+            _partial = new PartialProgress(
+                indexById[progress.Target.Id],
+                progress.Target.Name,
+                progress.Processed,
+                progress.Total,
+                progress.FreedBytes);
+
+            Progress = ((double)_completed + progress.Fraction) / selected.Count;
+            TotalValue = BytesFormatter.Format(_committedBytes + progress.FreedBytes);
+            StatusLine = $"LIMPANDO {progress.Target.Name.ToUpperInvariant()} {progress.Processed}/{progress.Total}";
+        }
+
+        var elevatedDone = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void HandleElevatedLine(CleanJournalLine line)
+        {
+            if (!IsBusy || runId != _runId || line.TargetId is null
+                || !targetById.TryGetValue(line.TargetId, out var target))
+            {
+                return;
+            }
+
+            if (line.Type == "progress")
+            {
+                double fraction = line.Total > 0 ? (double)line.Processed / line.Total : 0;
+                _partial = new PartialProgress(
+                    indexById[target.Id],
+                    target.Name,
+                    line.Processed,
+                    line.Total,
+                    line.FreedBytes);
+
+                Progress = ((double)_completed + fraction) / selected.Count;
+                TotalValue = BytesFormatter.Format(_committedBytes + line.FreedBytes);
+                StatusLine = $"{verb} {target.Name.ToUpperInvariant()} {line.Processed}/{line.Total}";
+            }
+            else if (line.Type == "result")
+            {
+                elevatedDone.Add(target.Id);
+
+                int count = apply ? line.Deleted : line.Items;
+                PlaceRow(indexById[target.Id], new ResultRow(
+                    target.Name,
+                    count,
+                    BytesFormatter.Format(apply ? line.FreedBytes : line.TotalBytes),
+                    Describe(line.SkippedReason, line.Errors?.Length ?? 0, count, apply)));
+
+                Advance(apply ? line.FreedBytes : line.TotalBytes);
+            }
+        }
+
+        void AddPartialRow()
+        {
+            if (_partial is not { Total: > 0 } partial || partial.Processed >= partial.Total)
+                return;
+
+            PlaceRow(partial.Index, new ResultRow(
+                partial.TargetName,
+                partial.Processed,
+                BytesFormatter.Format(partial.FreedBytes),
+                "CANCELADO"));
+
+            TotalValue = BytesFormatter.Format(_committedBytes + partial.FreedBytes);
+        }
 
         try
         {
-            for (int index = 0; index < selected.Count; index++)
+            // Alvos administrativos vão para um worker elevado (um único UAC) antes de
+            // qualquer alteração local: se o usuário cancelar o UAC, nada foi tocado.
+            var elevatedTargets = IsAdmin
+                ? Array.Empty<CleanTarget>()
+                : selected.Where(t => t.RequiresAdmin).ToArray();
+
+            var localTargets = IsAdmin
+                ? selected
+                : selected.Where(t => !t.RequiresAdmin).ToList();
+
+            bool elevatedFailed = false;
+
+            if (elevatedTargets.Length > 0)
+            {
+                StatusLine = "SOLICITANDO ADMINISTRADOR...";
+                IProgress<CleanJournalLine> elevatedLines =
+                    new Progress<CleanJournalLine>(HandleElevatedLine);
+
+                var run = await ElevatedCleanClient.RunAsync(
+                    Environment.ProcessPath,
+                    elevatedTargets.Select(t => t.Id).ToArray(),
+                    dryRun: !apply,
+                    onLine: line => elevatedLines.Report(line),
+                    cancellationToken: token);
+
+                if (!IsBusy || runId != _runId)
+                    return;
+
+                if (run.ElevationCancelled)
+                {
+                    StatusLine = "ELEVAÇÃO CANCELADA";
+                    return;
+                }
+
+                if (run.Cancelled || token.IsCancellationRequested)
+                {
+                    AddPartialRow();
+                    StatusLine = "CANCELADO";
+                    return;
+                }
+
+                if (run.Error is not null)
+                    elevatedFailed = true;
+
+                // Alvos elevados sem resultado ficam explícitos em vez de sumirem da lista.
+                foreach (var target in elevatedTargets)
+                {
+                    if (elevatedDone.Contains(target.Id))
+                        continue;
+
+                    PlaceRow(indexById[target.Id], new ResultRow(target.Name, 0, "—", "ELEVAÇÃO FALHOU"));
+                    elevatedFailed = true;
+                }
+            }
+
+            foreach (var target in localTargets)
             {
                 token.ThrowIfCancellationRequested();
 
-                var target = selected[index];
+                int index = indexById[target.Id];
+                _currentTargetId = target.Id;
                 StatusLine = $"{verb} {target.Name.ToUpperInvariant()}";
 
-                var reporter = apply
-                    ? new Progress<CleanProgress>(p => ReportProgress(p, selected.Count))
+                IProgress<CleanProgress>? reporter = apply
+                    ? new Progress<CleanProgress>(HandleProgress)
                     : null;
 
                 var result = await Task.Run(
@@ -209,27 +379,25 @@ public sealed class CleanViewModel : ObservableObject
                         progress: reporter).Results[0],
                     token);
 
-                totalBytes += apply ? result.FreedBytes : result.TotalBytes;
-                _committedBytes = totalBytes;
+                _currentTargetId = null;
 
-                Results.Add(new ResultRow(
+                int count = apply ? result.Deleted : result.Items.Count;
+                PlaceRow(index, new ResultRow(
                     result.Target.Name,
-                    apply ? result.Deleted : result.Items.Count,
+                    count,
                     BytesFormatter.Format(apply ? result.FreedBytes : result.TotalBytes),
-                    Describe(result, apply)));
+                    Describe(result.SkippedReason, result.Errors.Count, count, apply)));
 
-                OnPropertyChanged(nameof(HasResults));
-
-                done++;
-                Progress = (double)done / selected.Count;
-                TotalValue = BytesFormatter.Format(totalBytes);
+                Advance(apply ? result.FreedBytes : result.TotalBytes);
             }
 
-            StatusLine = apply ? "LIMPEZA CONCLUÍDA" : "VARREDURA CONCLUÍDA";
+            StatusLine = elevatedFailed
+                ? "CONCLUÍDO COM ERROS"
+                : apply ? "LIMPEZA CONCLUÍDA" : "VARREDURA CONCLUÍDA";
         }
         catch (OperationCanceledException)
         {
-            AddPartialResult();
+            AddPartialRow();
             StatusLine = "CANCELADO";
         }
         catch (Exception ex)
@@ -239,56 +407,26 @@ public sealed class CleanViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            _currentTargetId = null;
             _cts?.Dispose();
             _cts = null;
         }
     }
 
-    private void ReportProgress(CleanProgress progress, int targetCount)
+    private static string Describe(string? skippedReason, int errors, int count, bool apply)
     {
-        // O Progress<T> entrega via dispatcher: um callback atrasado pode chegar
-        // depois de a operação terminar ou ser cancelada. Ignora nesse caso.
-        if (!IsBusy)
-            return;
-
-        _lastProgress = progress;
-
-        // O lote já foi enviado: a barra anda dentro do alvo sem esperar o fim dele.
-        Progress = (progress.TargetIndex + progress.Fraction) / targetCount;
-        TotalValue = BytesFormatter.Format(_committedBytes + progress.FreedBytes);
-        StatusLine = $"LIMPANDO {progress.Target.Name.ToUpperInvariant()} {progress.Processed}/{progress.Total}";
-    }
-
-    /// <summary>Se a limpeza foi cancelada no meio de um alvo, registra o que já foi feito.</summary>
-    private void AddPartialResult()
-    {
-        if (!IsApplying || _lastProgress is not { Total: > 0 } progress || progress.Processed >= progress.Total)
-            return;
-
-        Results.Add(new ResultRow(
-            progress.Target.Name,
-            progress.Processed,
-            BytesFormatter.Format(progress.FreedBytes),
-            "CANCELADO"));
-
-        OnPropertyChanged(nameof(HasResults));
-        TotalValue = BytesFormatter.Format(_committedBytes + progress.FreedBytes);
-    }
-
-    private static string Describe(TargetResult result, bool apply)
-    {
-        if (result.SkippedReason is not null)
-            return result.SkippedReason.Contains("admin", StringComparison.OrdinalIgnoreCase)
+        if (skippedReason is not null)
+            return skippedReason.Contains("admin", StringComparison.OrdinalIgnoreCase)
                 ? "ADMIN NECESSÁRIO"
                 : "PULADO";
 
-        if (result.Errors.Count > 0)
-            return $"{result.Errors.Count} ERRO(S)";
+        if (errors > 0)
+            return $"{errors} ERRO(S)";
 
         if (apply)
-            return result.Deleted == 0 ? "NADA A FAZER" : "OK";
+            return count == 0 ? "NADA A FAZER" : "OK";
 
-        return result.Items.Count == 0 ? "LIMPO" : "PRONTO";
+        return count == 0 ? "LIMPO" : "PRONTO";
     }
 
     private void OnTargetRowChanged(object? sender, PropertyChangedEventArgs e)

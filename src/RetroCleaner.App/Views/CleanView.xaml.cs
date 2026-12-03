@@ -43,7 +43,7 @@ public partial class CleanView : UserControl
             Title = "ENVIAR PARA A LIXEIRA?",
             Message = "O conteúdo elegível dos alvos selecionados será movido para a Lixeira. " +
                       "Os arquivos continuam recuperáveis.",
-            Note = "Alvos que exigem administrador são pulados quando o app não está elevado.",
+            Note = "Alvos que exigem administrador pedem elevação do Windows (UAC) na hora.",
             ConfirmText = "LIMPAR",
             CancelText = "VOLTAR",
             Details = details

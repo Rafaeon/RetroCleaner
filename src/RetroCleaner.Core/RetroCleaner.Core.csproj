@@ -8,4 +8,8 @@
     <SupportedOSPlatform>windows</SupportedOSPlatform>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="RetroCleaner.Core.Tests" />
+  </ItemGroup>
+
 </Project>
